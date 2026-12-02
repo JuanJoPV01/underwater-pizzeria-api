@@ -16,7 +16,7 @@ public class OpenApiConfig {
                 .title("API Pizzería La Bahía — Inventario y ventas")
                 .version("1.0.0")
                 .description("API REST (JSON) para controlar el inventario de insumos, las recetas de los productos "
-                        + "y las ventas de la pizzería Pizzería La Bahía (Cartagena). Cada venta descuenta los insumos según "
+                        + "y las ventas de la Pizzería La Bahía (Cartagena). Cada venta descuenta los insumos según "
                         + "la receta y cada anulación los devuelve; todo cambio queda en el kardex.")
                 .contact(new Contact().name("Grupo Underwater — Ingeniería de Software, Universidad de Cartagena")));
     }
