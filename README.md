@@ -19,7 +19,8 @@ Cada venta descuenta los insumos según la receta y cada anulación los devuelve
 | Lenguaje / framework | Java 21 · Spring Boot 3.3.5 (Web, Data JPA, Validation, Actuator) |
 | Base de datos | PostgreSQL 17 (H2 en memoria solo para pruebas) |
 | Documentación | OpenAPI/Swagger en http://localhost:8080/swagger-ui.html |
-| Pruebas | JUnit 5, Mockito, MockMvc, AssertJ, JaCoCo |
+| Pruebas | JUnit 5, Mockito, MockMvc, AssertJ, JaCoCo — **46 pruebas** |
+| Pruebas funcionales | Postman — `postman/Pizzeria-LaBahia-API.postman_collection.json` (31 peticiones, 41 aserciones) |
 | Despliegue | Docker (Dockerfile multi-etapa + docker compose) |
 | Metodología | Scrum (tablero en *Projects*, sprints como *Milestones*) |
 
@@ -39,6 +40,28 @@ mvn test                    # o ./mvnw test  ·  mvnw.cmd test en Windows
 docker compose up --build   # PostgreSQL (5433) + API (8080)
 ```
 Salud: http://localhost:8080/actuator/health · Swagger: http://localhost:8080/swagger-ui.html
+
+Al iniciar con la base vacía se carga un catálogo de ejemplo (10 insumos y 4 productos).
+
+## Endpoints (`/api/v1`)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST · GET | `/insumos` | Crear insumo · listar activos |
+| GET · PUT · DELETE | `/insumos/{id}` | Consultar · actualizar · desactivar |
+| POST | `/insumos/{id}/entradas` | Entrada de mercancía |
+| POST | `/insumos/{id}/ajustes` | Ajuste por conteo físico |
+| GET | `/insumos/{id}/movimientos` | Kardex |
+| GET | `/insumos/alertas` | Insumos con stock bajo |
+| POST · GET | `/productos` | Crear producto con receta · listar |
+| GET · PUT · DELETE | `/productos/{id}` | Consultar · actualizar · desactivar |
+| GET | `/productos/{id}/disponibilidad` | Unidades que se pueden preparar |
+| POST · GET | `/ventas` (`?fecha=`) | Registrar venta · ventas del día |
+| GET | `/ventas/{id}` | Consultar venta |
+| POST | `/ventas/{id}/anulacion` | Anular venta |
+| GET | `/ventas/resumen` (`?fecha=`) | Resumen del día |
+
+Errores: `{"status","error","mensaje","ruta","fecha","detalles"}` (400 validación · 404 no existe · 409 duplicado o sin stock · 422 regla de negocio).
 
 ## Arquitectura en capas
 
