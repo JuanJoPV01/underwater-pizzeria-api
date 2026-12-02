@@ -1,0 +1,35 @@
+# Despliegue local con Docker: PostgreSQL + API Pizzería La Bahía
+#   docker compose up --build      ->  http://localhost:8080/swagger-ui.html
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: labahia-db
+    environment:
+      POSTGRES_DB: labahia
+      POSTGRES_USER: labahia
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-labahia}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U labahia -d labahia"]
+      interval: 3s
+      retries: 15
+
+  api:
+    build: .
+    container_name: labahia-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/labahia
+      DB_USER: labahia
+      DB_PASSWORD: ${DB_PASSWORD:-labahia}
+      DATOS_INICIALES: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
