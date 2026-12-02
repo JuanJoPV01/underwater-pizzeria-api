@@ -107,3 +107,67 @@ El modelo cumple la primera forma normal porque todos los atributos son atómico
 La segunda forma normal se satisface porque las tablas tienen llaves primarias simples y subrogadas, y los atributos descriptivos dependen de la llave completa. En `lineas_receta`, la cantidad por unidad depende de la pareja producto-insumo, no de uno solo de ellos; en `detalles_venta`, la cantidad y el precio dependen de la venta y del producto. No hay dependencias parciales porque no se usan llaves primarias compuestas: la restricción única de la pareja actúa como llave de negocio, mientras que el `id` subrogado simplifica las referencias y el mapeo JPA.
 
 La tercera forma normal se cumple en las entidades operativas: el precio del producto vive únicamente en `productos`, el nombre del insumo únicamente en `insumos` y el total de la venta se deriva de sus detalles. No hay atributos que dependan de otro atributo no clave. La excepción deliberada es la copia de `nombre_producto` y `precio_unitario` en `detalles_venta`. Desde una lectura estricta sería redundancia, pero no es una violación de la 3FN: esos valores no pretenden describir al producto actual, sino documentar un hecho histórico. Si se consultaran siempre desde `productos`, una actualización de precio reescribiría el pasado y los reportes dejarían de cuadrar con el dinero realmente recaudado. La redundancia es, entonces, controlada y justificada por el requisito de auditabilidad, un patrón habitual en sistemas de facturación (Elmasri y Navathe, 2016).
+
+## 4. Diseño arquitectónico
+
+La aplicación sigue una arquitectura en capas con dependencias dirigidas hacia el dominio. La Figura 2 resume el flujo: el controlador recibe la petición HTTP, el servicio de aplicación ejecuta el caso de uso, las entidades protegen las invariantes, el repositorio accede a PostgreSQL y el mapeador convierte el resultado en un DTO de respuesta.
+
+![Figura 2. Arquitectura en capas del microservicio](../diagramas/arquitectura_capas.png)
+
+*Figura 2. Arquitectura en capas del microservicio. Elaboración propia con draw.io.*
+
+La capa de controladores es deliberadamente delgada. `ProductoController` solo declara las rutas, valida el cuerpo con `@Valid`, delega en la interfaz `ProductoService` y decide el código HTTP: 201 con cabecera `Location` al crear, 200 al consultar o actualizar, y 204 al desactivar. No contiene reglas de negocio ni acceso a repositorios. Esa separación permite probar la capa web con `@WebMvcTest` y un servicio simulado, sin levantar la base de datos.
+
+Los DTO son `record` inmutables y expresan el contrato público de la API, mientras que las entidades JPA modelan el estado persistente. El `ProductoMapper` traduce entre ambos y evita filtrar detalles de persistencia al JSON. Esta separación es importante porque el contrato de la API y el esquema de la base evolucionan por motivos distintos: un cambio en la forma de almacenar la receta no debería obligar a cambiar a los clientes que consumen `/api/v1/productos`.
+
+La capa de servicio se divide en interfaces e implementaciones. La interfaz `ProductoService` define las operaciones del menú y las recetas; `ProductoServiceImpl` las ejecuta dentro de transacciones y coordina los repositorios. Las reglas que protegen el estado no viven en el servicio, sino en las entidades: `Producto.definirReceta` rechaza insumos repetidos, `Producto.verificarVendible` impide vender productos inactivos o sin receta, `LineaReceta` valida que la cantidad sea positiva y `Insumo.descontar` impide que el stock quede negativo. Esta distribución convierte a las entidades en un dominio rico y deja al servicio la responsabilidad de orquestar, no de revalidar todas las invariantes en cada método.
+
+La capa de repositorios usa Spring Data JPA. Los métodos derivados cubren las consultas habituales y las anotaciones permiten operaciones específicas, como `findByIdParaActualizar` con bloqueo pesimista para las operaciones de stock y `findByActivoTrueOrderByNombre` para los listados del catálogo. PostgreSQL aporta las garantías ACID que necesita una venta: si un insumo no alcanza, la transacción completa se revierte y no queda una venta a medias ni un kardex inconsistente.
+
+El manejo de errores es transversal. `GlobalExceptionHandler` traduce las excepciones de dominio a un JSON uniforme con `status`, `error`, `mensaje`, `ruta`, `fecha` y `detalles`, y asigna 404, 409, 422 o 400 según el tipo. Así, los controladores y servicios no repiten bloques `try/catch` ni construyen respuestas de error a mano. `OpenApiConfig` y las anotaciones de springdoc completan la documentación interactiva, y `DatosIniciales` carga un catálogo de ejemplo cuando la base está vacía para facilitar las demostraciones.
+
+La elección de capas frente a otros estilos responde al contexto del proyecto. Una arquitectura hexagonal (Cockburn, 2005) también separaría el dominio de los adaptadores y sería valiosa si el mismo núcleo debiera exponerse por REST, mensajería y una interfaz de escritorio; aquí solo existe un adaptador HTTP y el equipo es pequeño, de modo que añadir puertos y adaptadores explícitos introduciría ceremonia sin beneficio proporcional. Una arquitectura de microservicios (Newman, 2021) permitiría escalar ventas e inventario por separado, pero exigiría transacciones distribuidas o patrones de compensación para mantener la regla de que una venta descuenta todos los insumos o no descuenta ninguno; para una pizzería de barrio y una entrega académica de pocos días, un monolito modular desplegable en un solo contenedor es la alternativa más simple y defendible. Las capas, en cambio, ofrecen separación de responsabilidades, pruebas aisladas y un costo de complejidad bajo, en línea con la idea de que la arquitectura debe postergar las decisiones costosas hasta que exista evidencia para tomarlas (Martin, 2017).
+
+## 5. Principios SOLID
+
+El módulo aplica los cinco principios con decisiones verificables en el código.
+
+**Responsabilidad única (S).** El catálogo de insumos y los cambios de stock se separaron en dos interfaces: `InsumoService` gestiona altas, consultas, actualizaciones y desactivación; `InventarioService` gestiona entradas, ajustes, kardex y alertas. `ProductoService` se ocupa exclusivamente del menú y las recetas. Cada controlador depende de la interfaz que corresponde a su responsabilidad, y ninguna clase concentra lectura, escritura, cálculo de disponibilidad y reportes al mismo tiempo.
+
+**Abierto/cerrado (O).** Los controladores dependen de contratos estables y no de detalles de implementación, por lo que incorporar una nueva regla de negocio o un nuevo cálculo no obliga a modificar la capa web. Por ejemplo, el cálculo de disponibilidad se añadió como un método del servicio y una ruta nueva sin alterar los métodos de creación o listado; los nuevos tipos de movimiento se incorporan al enumerado `TipoMovimiento` y al kardex sin reescribir las consultas existentes. La extensión ocurre en el dominio y en las implementaciones, no mediante condicionales dispersos en los controladores.
+
+**Sustitución de Liskov (L).** Cualquier implementación de `ProductoService` que respete el contrato puede reemplazar a `ProductoServiceImpl` sin que `ProductoController` cambie. Las pruebas lo demuestran: el controlador se prueba con un doble de Mockito y el servicio con repositorios simulados, y en ambos casos el comportamiento observable coincide con el contrato. Lo mismo ocurre con `MovimientoStockService`, implementado por `InventarioServiceImpl` y sustituido por un mock en las pruebas de ventas.
+
+**Segregación de interfaces (I).** `MovimientoStockService` declara una sola operación, `aplicarMovimiento`, que es todo lo que el módulo de ventas necesita del inventario. `VentaServiceImpl` no depende de `InventarioService` ni de `InsumoService`; así se evita que un cambio en el catálogo obligue a recompilar o reconfigurar el módulo de ventas. La segregación también se refleja en la separación entre `InsumoService` e `InventarioService`.
+
+**Inversión de dependencias (D).** Las clases de alto nivel dependen de abstracciones inyectadas por constructor. `ProductoController` recibe un `ProductoService`, `ProductoServiceImpl` recibe `ProductoRepository` e `InsumoRepository`, y `VentaServiceImpl` recibe `MovimientoStockService`. No hay `new` de colaboradores ni `@Autowired` sobre atributos. Esto facilita las pruebas unitarias y permite cambiar la implementación de persistencia o el mecanismo de movimientos sin tocar las capas superiores (Martin, 2017).
+
+## 6. Código limpio y refactorización
+
+Los nombres expresan intención y el tamaño de los métodos se mantiene controlado. Métodos como `construirReceta`, `verificarVendible`, `alcanzaPara`, `enAlerta` o `registrarEntrada` describen qué hacen sin necesidad de comentarios adicionales. Las clases de utilidad, como `ProductoMapper`, son `final`, tienen constructor privado y no mantienen estado. Los DTO son inmutables, y las excepciones de dominio tienen nombres que explican la regla incumplida.
+
+La primera refactorización concreta fue la extracción del método `construirReceta` en `ProductoServiceImpl`. Antes, la lógica que busca cada insumo, valida que exista y que esté activo, y crea la `LineaReceta` aparecía duplicada en `crear` y en `actualizar`. Al extraerla, ambos casos de uso comparten una sola implementación y una sola política de error; si mañana se agrega una validación, se cambia en un único lugar. Esta es la refactorización *Extract Method* descrita por Fowler (2018).
+
+La segunda refactorización consistió en mover validaciones desde los servicios hacia las entidades. `Producto` valida el precio en su constructor y en `actualizarDatos`; `LineaReceta` exige una cantidad positiva; `Producto.definirReceta` rechaza insumos repetidos; e `Insumo.descontar` verifica la disponibilidad antes de restar. El servicio deja de ser un guardián de datos y pasa a coordinar casos de uso, mientras las entidades garantizan que ningún camino de código pueda construir un estado inválido. Este enfoque se conoce como *Tell, don't ask* y reduce la duplicación de comprobaciones.
+
+Una tercera mejora técnica fue reescribir `definirReceta` para actualizar en su lugar las líneas que permanecen en la receta, en vez de borrar todas y volver a insertarlas. El motivo es práctico: la restricción única `(producto_id, insumo_id)` puede violarse si JPA ejecuta las inserciones antes de los borrados dentro de la misma transacción. La versión actual conserva las líneas existentes, actualiza su cantidad y solo elimina las que ya no pertenecen a la receta, lo que hace la operación predecible y evita errores intermitentes.
+
+El manejo de errores también se centralizó. Los servicios lanzan excepciones de dominio y `GlobalExceptionHandler` decide el código HTTP y el formato del JSON; ningún controlador repite esa traducción. Las pruebas unitarias con Mockito y las pruebas de controlador con MockMvc actúan como red de seguridad: verifican la creación con receta, el rechazo de nombres duplicados, el insumo inexistente, la receta repetida, la disponibilidad con insumo limitante, el caso de stock cero, la desactivación, el 201 de creación, el 400 de receta vacía y el 200 de disponibilidad. Esa combinación de código pequeño, nombres claros y pruebas legibles es la aplicación práctica de los principios de código limpio (Martin, 2008).
+
+## Referencias usadas
+
+Cockburn, A. (2005). *Hexagonal architecture*. Alistair Cockburn. https://alistair.cockburn.us/hexagonal-architecture/
+
+Elmasri, R., & Navathe, S. B. (2016). *Fundamentals of database systems* (7th ed.). Pearson.
+
+Fowler, M. (2018). *Refactoring: Improving the design of existing code* (2nd ed.). Addison-Wesley.
+
+Martin, R. C. (2008). *Clean code: A handbook of agile software craftsmanship*. Prentice Hall.
+
+Martin, R. C. (2017). *Clean architecture: A craftsman's guide to software structure and design*. Prentice Hall.
+
+Newman, S. (2021). *Building microservices: Designing fine-grained systems* (2nd ed.). O'Reilly Media.
+
+PostgreSQL Global Development Group. (2024). *PostgreSQL 17 documentation*. https://www.postgresql.org/docs/17/
+
+Spring. (2024). *Spring Boot reference documentation* (Version 3.3.5). https://docs.spring.io/spring-boot/docs/3.3.5/reference/html/
