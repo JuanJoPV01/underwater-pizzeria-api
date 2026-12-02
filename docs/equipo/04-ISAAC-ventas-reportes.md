@@ -230,3 +230,16 @@ las pruebas JUnit 5 + Mockito + MockMvc de la sección 6 y la colección Postman
 Al final, redacta mis dos secciones del documento (sección 8) en español, en prosa académica, mínimo
 1300 palabras en total, con citas APA 7 reales, y los diagramas de componentes y despliegue en PlantUML.
 ```
+
+## 11. Tu parte del video (≈ 3 min) — ver tabla en el 00 §9
+
+Graba tu clip `video-isaac-david.mp4` **después** de terminar tus commits, con el proyecto corriendo en tu computador.
+Guion (dilo con tus palabras):
+1. (20 s) "Soy Isaac David Vásquez Ramos y desarrollé el módulo de ventas, el despliegue y las pruebas."
+2. (50 s) Muestra los diagramas de componentes y de despliegue; explica el `Dockerfile` multi-etapa y el `compose.yaml`.
+3. (20 s) Ejecuta `docker compose up --build` y abre `/actuator/health`.
+4. (40 s) Muestra en el editor `VentaServiceImpl.registrar`: transacción única, consumo agrupado por insumo y uso de la interfaz `MovimientoStockService`.
+5. (60 s) Demo en Postman: ver stock de un insumo → vender → el stock bajó → anular → el stock volvió → venta enorme (409 stock insuficiente) → resumen del día.
+6. (20 s) Collection Runner en verde y `mvn test` con todas las pruebas del equipo en verde.
+
+Súbelo a la carpeta compartida del grupo antes del **4 de diciembre 12:00 m** y avisa por el chat.

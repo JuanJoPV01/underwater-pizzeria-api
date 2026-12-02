@@ -211,3 +211,15 @@ colección Postman v2.1 de la sección 7. Al final, redacta mi sección del docu
 español, en prosa académica, mínimo 1300 palabras, con citas APA 7 reales, y los diagramas
 entidad-relación y de arquitectura en PlantUML.
 ```
+
+## 11. Tu parte del video (≈ 3 min) — ver tabla en el 00 §9
+
+Graba tu clip `video-juan-josé.mp4` **después** de terminar tus commits, con el proyecto corriendo en tu computador.
+Guion (dilo con tus palabras):
+1. (20 s) "Soy Juan José Puello Valdez y desarrollé el módulo de productos y recetas y el diseño de datos y arquitectura."
+2. (60 s) Muestra el diagrama entidad-relación (explica producto–receta–insumo y por qué el detalle de venta guarda el precio) y el diagrama de arquitectura en capas.
+3. (40 s) Muestra en el editor `ProductoServiceImpl`: el método `construirReceta` (refactorización *Extract Method*) y el cálculo de `disponibilidad`. Menciona 2 principios SOLID con ejemplos del código.
+4. (50 s) Demo: crear un producto con receta → consultar disponibilidad (unidades e insumo limitante) → actualizar la receta → error con receta vacía (400).
+5. (10 s) `mvn test` con tus pruebas en verde.
+
+Súbelo a la carpeta compartida del grupo antes del **4 de diciembre 12:00 m** y avisa por el chat.

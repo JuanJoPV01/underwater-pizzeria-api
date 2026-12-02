@@ -82,3 +82,9 @@ Orden sugerido: Jose (problema, Scrum, arquitectura general) → Juan Sebastián
 | Juan Sebastián Díaz González | | |
 | Juan José Puello Valdez | | |
 | Isaac David Vásquez Ramos | | |
+
+## 8. Video y sustentación
+
+- Grabar mis 2 clips (apertura 3–4 min y cierre 1 min, ver 00 §9).
+- Recibir los clips (4 dic 12:00 m), unirlos en orden con títulos por integrante, exportar 1080p y subir a YouTube **no listado**; poner el link en el documento, en el README y en Moodle.
+- Falta la **plantilla** que adjuntó el profesor en la plataforma: el documento final se arma sobre ella.

@@ -229,3 +229,22 @@ Reglas de redacción para todos:
   (libros, documentación oficial de Spring, Docker, Scrum Guide, etc.).
 - Cada figura con número y título: *Figura N. Diagrama de …* y una o dos frases que la expliquen.
 - Diagramas: con **PlantUML**, **Mermaid**, **draw.io** o **StarUML**; exportados a PNG. Sube también el código fuente del diagrama si lo hay (`.puml`, `.mmd`, `.drawio`).
+
+## 9. Video (lo pide el profesor: **video + trabajo + sustentación el 5 de diciembre**)
+
+Un solo video del grupo, de **12–16 minutos**, armado por Jose con los clips de cada uno.
+**Cada integrante graba SU parte** (cámara en una esquina + pantalla, voz propia; OBS o la grabadora de
+Windows `Win + Alt + R`), en 1080p, y la sube a la carpeta compartida a más tardar el **4 de diciembre a las 12:00 m**.
+Nombre del archivo: `video-<nombre>.mp4`.
+
+| Orden | Quién | Duración | Qué muestra |
+|---|---|---|---|
+| 1 | Jose | 3–4 min | Presentación del grupo, la empresa y el problema, objetivos, Scrum (tablero de GitHub, sprints, issues), arquitectura general y repositorio |
+| 2 | Juan Sebastián | 3 min | Requisitos, reglas de negocio, casos de uso; código y demo de **insumos** (crear, entrada, kardex, alertas) en Swagger/Postman; sus pruebas JUnit en verde |
+| 3 | Juan José | 3 min | Diagrama ER, arquitectura en capas y SOLID; código y demo de **productos** (crear con receta, disponibilidad); sus pruebas JUnit |
+| 4 | Isaac | 3–4 min | Componentes y despliegue; `docker compose up --build`; demo de **ventas** (vender → el stock baja → anular → vuelve, venta sin stock = 409, resumen); Runner de Postman y `mvn test` en verde |
+| 5 | Jose | 1 min | Resultados, conclusiones y cierre |
+
+Reglas del clip: se presenta con nombre al inicio, habla con sus palabras (no leer el documento),
+muestra la pantalla **de su propio computador** con el proyecto corriendo, sin música de fondo.
+El guion de cada uno está al final de su archivo.

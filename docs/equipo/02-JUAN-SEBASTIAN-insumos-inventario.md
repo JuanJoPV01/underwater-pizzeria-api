@@ -232,3 +232,15 @@ sección 6 y la colección Postman v2.1 de la sección 7. Al final, redacta mi s
 (sección 8) en español, en prosa académica, mínimo 1300 palabras, con citas APA 7 reales,
 y el diagrama de casos de uso en PlantUML.
 ```
+
+## 11. Tu parte del video (≈ 3 min) — ver tabla en el 00 §9
+
+Graba tu clip `video-juan-sebastián.mp4` **después** de terminar tus commits, con el proyecto corriendo en tu computador.
+Guion (dilo con tus palabras):
+1. (20 s) "Soy Juan Sebastián Díaz González y desarrollé el módulo de insumos e inventario y el análisis de requisitos."
+2. (60 s) Muestra tu sección del documento: técnicas de elicitación, 2–3 requisitos funcionales y no funcionales, reglas RN-01, RN-04, RN-07, RN-08, y el diagrama de casos de uso.
+3. (40 s) Muestra en el editor `InsumoServiceImpl` e `InventarioServiceImpl`: por qué son dos servicios (responsabilidad única) y cómo `aplicarMovimiento` deja todo en el kardex.
+4. (50 s) Demo en Swagger o Postman: crear un insumo → registrar una entrada → ver el kardex → ver alertas → intentar entrada con 0 (400) y nombre duplicado (409).
+5. (10 s) `mvn test` con tus pruebas en verde.
+
+Súbelo a la carpeta compartida del grupo antes del **4 de diciembre 12:00 m** y avisa por el chat.
