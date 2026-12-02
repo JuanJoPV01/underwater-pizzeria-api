@@ -385,17 +385,17 @@ El resumen solo suma las ventas confirmadas; las anuladas se informan por separa
 
 ## 6.5 Códigos de error
 
-Todos los errores usan el mismo formato: `status`, `error`, `mensaje`, `ruta`, `fecha` y `detalles`.
+Los errores de validación y de negocio usan el mismo formato: `status`, `error`, `mensaje`, `ruta`, `fecha` y `detalles`. Una falla inesperada del servidor (500) puede devolver el formato por defecto de Spring Boot, por lo que debe revisarse en los registros.
 
 | Código | Cuándo aparece | Ejemplo de mensaje | Qué debe hacer el usuario |
 |---:|---|---|---|
 | 400 | Un campo no cumple las validaciones (texto vacío, cantidad negativa, lista vacía, motivo corto). | `Datos de entrada inválidos.` | Corregir los campos indicados en `detalles` y reenviar. |
 | 400 | El JSON está mal formado o un parámetro tiene un tipo incorrecto. | `El JSON o un parámetro no tiene el formato esperado.` | Revisar comas, comillas y tipos del cuerpo o de la URL. |
-| 404 | El insumo, producto o venta solicitada no existe. | `No se encontró Producto con id 99.` | Verificar el identificador; no reintentar con el mismo valor. |
-| 409 | Ya existe un insumo o producto con ese nombre. | `Ya existe un insumo con el nombre ...` | Usar un nombre distinto. |
+| 404 | El insumo, producto o venta solicitada no existe. | `Producto con id 99 no existe.` | Verificar el identificador; no reintentar con el mismo valor. |
+| 409 | Ya existe un insumo o producto con ese nombre. | `Ya existe un insumo llamado Queso mozzarella.` | Usar un nombre distinto. |
 | 409 | No hay inventario suficiente para toda la venta. | `No hay inventario suficiente: Queso demo (hay 950, se necesitan 10000).` | Reducir la cantidad, reponer el insumo o cambiar el producto. |
 | 422 | Se incumple una regla de negocio: venta ya anulada, producto inactivo o sin receta. | `La venta 5 ya estaba anulada.` | Consultar el estado actual antes de repetir la operación. |
-| 500 | Falla inesperada del servidor. | `Internal Server Error` | Revisar `docker compose logs -f api` y reportar el caso. |
+| 500 | Falla inesperada del servidor. | `Internal Server Error` (formato por defecto de Spring) | Revisar `docker compose logs -f api` y reportar el caso. |
 
 Ejemplo real de error de validación:
 
